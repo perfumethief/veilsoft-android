@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.veilradio.hermetic'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'com.veilsoft.player'
+  manifestPlaceholders = [appLabel: 'veilsoft.']
+  minSdk 24
+  targetSdk 34
+  versionCode 1
+  versionName '1.0'
+ }
+ signingConfigs {
+  release {
+   if (System.getenv('VEILSOFT_KEYSTORE')) {
+    storeFile file(System.getenv('VEILSOFT_KEYSTORE'))
+    storePassword System.getenv('VEILSOFT_STORE_PASSWORD')
+    keyAlias System.getenv('VEILSOFT_KEY_ALIAS')
+    keyPassword System.getenv('VEILSOFT_KEY_PASSWORD')
+   }
+  }
+ }
+ buildTypes {
+  debug { applicationIdSuffix '.debug'; manifestPlaceholders = [appLabel: 'veilsoft. test'] }
+  release { signingConfig signingConfigs.release }
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ implementation 'androidx.media3:media3-exoplayer:1.5.1'
+ implementation 'androidx.media3:media3-session:1.5.1'
+ implementation 'androidx.webkit:webkit:1.12.1'
+}
+gradle.taskGraph.whenReady { graph ->
+ if (graph.allTasks.any { it.project == project && it.name.toLowerCase(java.util.Locale.ROOT).contains('release') } && (!System.getenv('VEILSOFT_KEYSTORE') || !file(System.getenv('VEILSOFT_KEYSTORE')).isFile())) throw new GradleException('Restore the durable Veilsoft signing identity before release.')
+}
