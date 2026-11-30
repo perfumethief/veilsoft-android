@@ -672,6 +672,14 @@ public class MainActivity extends Activity {
         }catch(Exception e){if(out!=null)out.delete();return false;}finally{if(temp!=null)temp.delete();}
     }
     public class Bridge {
+        @JavascriptInterface public void stream(String url,String title) {
+            runOnUiThread(()->{if(player==null)return;try {
+                Uri uri=Uri.parse(url);
+                if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null)return;
+                player.setMediaItem(new MediaItem.Builder().setMediaId("stream:"+uri.getHost()).setUri(uri).setMediaMetadata(new MediaMetadata.Builder().setTitle(title).setArtist("live / transmission").build()).build());
+                player.prepare();player.play();updateState();
+            }catch(Exception ignored){}});
+        }
         @JavascriptInterface public void setOrientation(String mode) {
             runOnUiThread(()->setRequestedOrientation("portrait".equals(mode)?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT:"landscape".equals(mode)?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
         }
