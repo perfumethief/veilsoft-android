@@ -1,0 +1,30 @@
+name: Publish Veilsoft 1.0 test downloads
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-test.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish the verified build artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 46417130630 --repo "$GITHUB_REPOSITORY" --name veilsoft-android-test --dir downloads
+          mapfile -d '' assets < <(find downloads -type f -name '*.apk' -print0)
+          test "${#assets[@]}" -eq 1
+          cp "${assets[0]}" 'Veilsoft-1.0.0-test.apk'
+          sha256sum 'Veilsoft-1.0.0-test.apk'
+          if gh release view v1.0.0-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.0-test 'Veilsoft-1.0.0-test.apk' --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v1.0.0-test 'Veilsoft-1.0.0-test.apk' --repo "$GITHUB_REPOSITORY" --target '1d451086a85fe4233569e3ccd2aadfe88a12600d' --title 'Veilsoft 1.0 — Test build' --notes 'Android debug test build (separate app identity; not production-signed). Contains Vailed and 34 skins.' --prerelease
+          fi
+          gh release view v1.0.0-test --repo "$GITHUB_REPOSITORY" --json url,assets
